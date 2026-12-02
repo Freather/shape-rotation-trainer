@@ -15,6 +15,7 @@ import { makeRng } from '../rng';
 import { familyOf } from '../ruleApps';
 import { generateBlockRuleSet, generateOctaRuleSet, generateRadialRuleSet, randomLabeling, type RuleSet } from '../rules';
 import { getSolid } from '../solids';
+import { net2D, netShapeKey } from '../net';
 
 const SEEDS = 60;
 const maxLevelFor = (t: QType) => (t === 8 || t === 9 ? 4 : 5);
@@ -121,6 +122,15 @@ describe('전수검사', { timeout: 300_000 }, () => {
         });
         if (i === q.answer && !ok) bad.push(`${label}: 정답 전개도가 (가)와 안 맞음`);
       });
+    }, [5]);
+    expect(bad.slice(0, 10)).toEqual([]);
+  });
+
+  it('유형 5: 정육면체 보기는 전개도 모양이 모두 다름', () => {
+    const bad: string[] = [];
+    each((q, label) => {
+      const keys = q.options.flatMap((o) => (o.figure.kind === 'net' && o.figure.solidId === 'cube' ? [netShapeKey(net2D('cube', o.figure.edges, o.figure.root))] : []));
+      if (keys.length && new Set(keys).size !== keys.length) bad.push(`${label}: 같은 모양 전개도가 겹침`);
     }, [5]);
     expect(bad.slice(0, 10)).toEqual([]);
   });

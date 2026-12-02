@@ -347,6 +347,24 @@ export function pickNet(solidId: SolidId, rng: Rng): number[] {
   return hasPresets(solidId) ? rng.pick(netPresets(solidId)) : randomSpanningTree(solidId, rng);
 }
 
+/** 서로 다른 모양의 전개도 n개 (프리셋이 n개보다 적으면 겹칠 수 있음) */
+export function pickDistinctNets(solidId: SolidId, rng: Rng, n: number): number[][] {
+  if (hasPresets(solidId)) {
+    const shuffled = rng.shuffle(netPresets(solidId));
+    return Array.from({ length: n }, (_, i) => shuffled[i % shuffled.length]);
+  }
+  const out: number[][] = [];
+  const keys = new Set<string>();
+  for (let attempt = 0; out.length < n && attempt < 200; attempt++) {
+    const tree = randomSpanningTree(solidId, rng);
+    const key = netShapeKey(net2D(solidId, tree, defaultRoot(solidId)));
+    if (keys.has(key) && attempt < 150) continue;
+    keys.add(key);
+    out.push(tree);
+  }
+  return out;
+}
+
 /** 펼침 중인 도형의 중심과 반지름 (화면에 맞추기용) */
 export function foldBounds(solidId: SolidId, T: RigidTransform[]): { center: Vec3; radius: number } {
   const solid = getSolid(solidId);

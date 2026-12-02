@@ -8,7 +8,7 @@ import { generateOctaQuestion } from './octaQuestions';
 import { genConditional, genMissingRule } from './ruleApps';
 import { OCTA_LEVELS, describeOctaOp, octaKey, octaOpCandidates, type OctaOp, type OctaState } from './octa';
 import { QUAT_IDENTITY, dot, quatMul, type Quat } from './math';
-import { defaultRoot, pickNet } from './net';
+import { defaultRoot, pickDistinctNets, pickNet } from './net';
 import { makeRng, type Rng } from './rng';
 import { describeOp, inverseOp, symmetryGroup, type RotationOp, type TextPart } from './rotation';
 import {
@@ -608,7 +608,9 @@ function genSolidToNet(p: GenParams): Question {
   const solidId = p.solidId ?? (p.level >= 3 ? rng.pick<SolidId>(['cube', 'octa']) : 'cube');
   const solid = getSolid(solidId);
   const lab = randomLabeling(solidId, rng);
-  const edges = pickNet(solidId, rng);
+  // 보기마다 다른 모양의 전개도: 같은 입체라도 펼친 모양이 달라 패턴으로 같은지 찾아야 함
+  const shapes = pickDistinctNets(solidId, rng, 5);
+  let shapeIdx = 0;
   const s1 = randomGroupState(solidId, rng);
   const s2 = { ...s1, q: quatMul(s1.q, backViewRotation(solidId)) };
   const v1 = lookOf(s1, lab);
@@ -655,7 +657,7 @@ function genSolidToNet(p: GenParams): Question {
       const r = rng.int(3);
       return r === 0 ? { item: modRot(), tag: 'symbolRot' } : r === 1 ? { item: modSwap(true), tag: 'faceSwap' } : { item: modSwap(false), tag: 'oppositeAdj' };
     },
-    (l) => netFig(solidId, edges, l),
+    (l) => netFig(solidId, shapes[shapeIdx++ % shapes.length], l),
     5,
     consistent,
   );
@@ -665,14 +667,14 @@ function genSolidToNet(p: GenParams): Question {
     level: p.level,
     seed: p.seed,
     solidId,
-    prompt: '같은 입체를 두 방향에서 본 그림이다. 이 입체의 전개도는?',
+    prompt: '같은 입체를 두 방향에서 본 그림이다. 이 입체의 전개도는? (보기마다 펼친 모양이 달라요)',
     stem: [
       { kind: 'solid', look: v1, caption: '(가)' },
       { kind: 'solid', look: v2, caption: '(나) 뒤쪽에서 본 모습' },
     ],
     options,
     answer,
-    solution: { kind: 'fold', solidId, labeling: lab, edges, root: defaultRoot(solidId), finalQ: s1.q, ops: [], labels: [] },
+    solution: { kind: 'fold', solidId, labeling: lab, edges: shapes[answer % shapes.length], root: defaultRoot(solidId), finalQ: s1.q, ops: [], labels: [] },
   };
 }
 
