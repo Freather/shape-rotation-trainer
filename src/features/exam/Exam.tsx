@@ -1,7 +1,8 @@
 // 실전 모드: [규칙 설명 1] → [규칙 설명 2] → [문제 1..N] → [결과]
 // 문제 화면은 시험지처럼 문제 번호·도형·규칙 번호·보기만. 채점은 세트가 끝난 뒤.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MISTAKE_NAMES, generateQuestion, optionMark, type Question } from '../../engine/question';
+import { MISTAKE_NAMES, generateQuestion, optionMark, type QType, type Question } from '../../engine/question';
+import { makeRng } from '../../engine/rng';
 import { randomSeed } from '../../engine/rng';
 import { SOLID_LEVELS } from '../../engine/rules';
 import { buildRuleSet, useRecords, useSettings, type SetParams } from '../../store';
@@ -10,8 +11,12 @@ import { RuleCard, RulePages, RuleSummary } from '../quiz/RulePages';
 import { RuleBadge } from '../../ui/Parts';
 import { LevelGuide } from '../quiz/Practice';
 
+/** 전개도 실전: 규칙 없이 전개도 유형을 섞어 냄 (입체 → 전개도를 가장 많이) */
+const NET_EXAM_TYPES: QType[] = [5, 4, 5, 6, 5, 7];
+
 interface Sheet {
-  setParams: SetParams;
+  /** 전개도 실전은 규칙 세트가 없어 null */
+  setParams: SetParams | null;
   questions: Question[];
 }
 
@@ -19,7 +24,7 @@ export function Exam() {
   const settings = useSettings();
   const addAnswer = useRecords((s) => s.addAnswer);
   const addWrong = useRecords((s) => s.addWrong);
-  const [kind, setKind] = useState<'solid' | 'radial' | 'block' | 'octa'>('solid');
+  const [kind, setKind] = useState<'solid' | 'radial' | 'block' | 'octa' | 'net'>('solid');
   const [level, setLevel] = useState(1);
   const [phase, setPhase] = useState<'config' | 'rules' | 'run' | 'result'>('config');
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -33,11 +38,25 @@ export function Exam() {
   const [review, setReview] = useState<number | null>(null);
   const qStart = useRef(0);
 
-  const ruleSet = useMemo(() => (sheet ? buildRuleSet(sheet.setParams) : null), [sheet]);
+  const ruleSet = useMemo(() => (sheet?.setParams ? buildRuleSet(sheet.setParams) : null), [sheet]);
   const timeScale = kind === 'solid' ? SOLID_LEVELS[level].timeScale : 1;
   const perQ = Math.round(settings.timePerQuestion * timeScale);
 
   const start = () => {
+    if (kind === 'net') {
+      const rng = makeRng(randomSeed());
+      const types = rng.shuffle(Array.from({ length: settings.examCount }, (_, i) => NET_EXAM_TYPES[i % NET_EXAM_TYPES.length]));
+      const questions = types.map((type) => generateQuestion({ type, level, seed: randomSeed() }));
+      setSheet({ setParams: null, questions });
+      setAnswers(questions.map(() => null));
+      setTimes(questions.map(() => 0));
+      setIdx(0);
+      setReview(null);
+      setRuleUsed(false);
+      setShowRules(false);
+      beginQuestions();
+      return;
+    }
     const lv = kind === 'radial' ? Math.min(4, level) : level;
     const sp: SetParams =
       kind === 'solid'
@@ -75,7 +94,7 @@ export function Exam() {
       const correct = a === q.answer;
       const tag = a === null ? 'random' : q.options[a].tag;
       addAnswer({ ts: Date.now(), type: q.type, level: q.level, correct, timeMs: finalTimes[i], tag, mode: 'exam', solidId: q.solidId });
-      if (!correct) addWrong({ type: q.type, level: q.level, seed: q.seed, setParams: sheet.setParams, tag });
+      if (!correct) addWrong({ type: q.type, level: q.level, seed: q.seed, setParams: sheet.setParams ?? undefined, solidId: q.solidId, tag });
     });
     setPhase('result');
   };
@@ -119,7 +138,11 @@ export function Exam() {
     return (
       <div className="panel">
         <h2>실전 모드</h2>
-        <p className="lead">시험처럼 규칙 2쪽을 먼저 보고, 문제를 이어서 풀어요. 채점은 마지막에 한 번에 해요.{settings.allowRuleReviewInExam ? '' : ' 문제 푸는 중에 규칙은 한 번만 다시 볼 수 있어요.'}</p>
+        <p className="lead">
+          {kind === 'net'
+            ? '전개도 문제를 섞어서 이어서 풀어요. 입체를 보고 모양이 다른 전개도 중 맞는 것 고르기가 가장 많이 나와요. 채점은 마지막에 한 번에 해요.'
+            : `시험처럼 규칙 2쪽을 먼저 보고, 문제를 이어서 풀어요. 채점은 마지막에 한 번에 해요.${settings.allowRuleReviewInExam ? '' : ' 문제 푸는 중에 규칙은 한 번만 다시 볼 수 있어요.'}`}
+        </p>
         <div className="field-label">종류</div>
         <div className="seg">
           <button className={kind === 'solid' ? 'on' : ''} onClick={() => setKind('solid')}>
@@ -139,6 +162,9 @@ export function Exam() {
           </button>
           <button className={kind === 'octa' ? 'on' : ''} onClick={() => setKind('octa')}>
             그림 정팔면체
+          </button>
+          <button className={kind === 'net' ? 'on' : ''} onClick={() => setKind('net')}>
+            전개도
           </button>
         </div>
         <div className="field-label">레벨</div>
@@ -162,9 +188,9 @@ export function Exam() {
     );
   }
 
-  if (!sheet || !ruleSet) return null;
+  if (!sheet) return null;
 
-  if (phase === 'rules') return <RulePages set={ruleSet} onStart={beginQuestions} timer={settings.ruleTimer} startLabel="문제 시작" />;
+  if (phase === 'rules' && ruleSet) return <RulePages set={ruleSet} onStart={beginQuestions} timer={settings.ruleTimer} startLabel="문제 시작" />;
 
   if (phase === 'run') {
     const q = sheet.questions[idx];
@@ -175,7 +201,7 @@ export function Exam() {
             문제 {idx + 1} / {sheet.questions.length}
           </span>
           <span className={left <= 10 ? 'timer urgent' : 'timer'}>{Math.max(0, left)}초</span>
-          {settings.allowRuleReviewInExam ? (
+          {!ruleSet ? null : settings.allowRuleReviewInExam ? (
             <button onClick={() => setShowRules((s) => !s)}>{showRules ? '규칙 닫기' : '규칙 보기'}</button>
           ) : showRules ? (
             <button onClick={() => setShowRules(false)}>규칙 닫기</button>
@@ -192,7 +218,7 @@ export function Exam() {
             </button>
           )}
         </div>
-        {showRules && <RuleSummary set={ruleSet} />}
+        {showRules && ruleSet && <RuleSummary set={ruleSet} />}
         <QuestionView
           key={idx}
           q={q}
@@ -223,7 +249,7 @@ export function Exam() {
       ruleStat.set(id, st);
     }
   });
-  const weak = ruleSet.rules.filter((r) => (ruleStat.get(r.id)?.wrong ?? 0) > 0).sort((a, b) => ruleStat.get(b.id)!.wrong - ruleStat.get(a.id)!.wrong);
+  const weak = (ruleSet?.rules ?? []).filter((r) => (ruleStat.get(r.id)?.wrong ?? 0) > 0).sort((a, b) => ruleStat.get(b.id)!.wrong - ruleStat.get(a.id)!.wrong);
   const reviewQ = review !== null ? sheet.questions[review] : null;
   return (
     <div className="panel">
@@ -254,7 +280,7 @@ export function Exam() {
             <th>결과</th>
             <th>내 답</th>
             <th>정답</th>
-            <th>쓰인 규칙</th>
+            {ruleSet && <th>쓰인 규칙</th>}
             <th>함정</th>
             <th>시간</th>
             <th></th>
@@ -270,11 +296,13 @@ export function Exam() {
                 <td>{ok ? 'O' : 'X'}</td>
                 <td>{a === null ? '-' : optionMark(a)}</td>
                 <td>{optionMark(q.answer)}</td>
+                {ruleSet && (
                 <td className="seq-cell">
                   {(q.seq ?? []).map((id, k) => (
                     <RuleBadge key={k} id={id} />
                   ))}
                 </td>
+                )}
                 <td>{ok ? '' : a === null ? '안 풂' : MISTAKE_NAMES[q.options[a].tag]}</td>
                 <td>{(times[i] / 1000).toFixed(1)}s</td>
                 <td>
@@ -288,10 +316,12 @@ export function Exam() {
       </div>
       {reviewQ && review !== null && (
         <div className="exam-review">
-          <RuleSummary set={ruleSet} />
+          {ruleSet && <RuleSummary set={ruleSet} />}
           <QuestionView key={`r${review}`} q={reviewQ} number={review + 1} selected={answers[review]} revealed />
         </div>
       )}
+      {ruleSet && (
+        <>
       <div className="field-label">규칙 다시 보기</div>
       <p className="muted small">틀린 문제에 나온 규칙은 표시해 뒀어요. 카드를 누르면 움직이는 모습을 볼 수 있어요.</p>
       <div className="rule-list">
@@ -301,6 +331,8 @@ export function Exam() {
           </div>
         ))}
       </div>
+        </>
+      )}
       <div className="next-row">
         <button className="primary" onClick={() => setPhase('config')}>
           새 시험 보기
