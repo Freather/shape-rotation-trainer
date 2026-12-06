@@ -93,6 +93,56 @@ export function NetBuilder() {
     setDrag({ id: c.id, grab: [cc[0] - p[0], cc[1] - p[1]], center: cc, moved: false, wasHeld });
   };
 
+  // 든 면 돌리기: dir 1 = 반시계(↺), -1 = 시계(↻)
+  const rotateHeld = (dir: 1 | -1) => setHeld((h) => (h ? { ...h, up: rotateUp(h.up, solid.sides, dir) } : h));
+
+  // 끄는 동안 마우스 버튼을 누르고 있어 옆 패널 버튼을 못 누르므로,
+  // 휠·오른쪽 클릭·키보드(R / Shift+R, Q / E)로 돌릴 수 있게 한다.
+  useEffect(() => {
+    if (!drag) return;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      rotateHeld(e.deltaY > 0 ? -1 : 1);
+    };
+    const context = (e: MouseEvent) => {
+      e.preventDefault();
+      rotateHeld(-1);
+    };
+    const key = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if (k === 'r') rotateHeld(e.shiftKey ? 1 : -1);
+      else if (k === 'e') rotateHeld(-1);
+      else if (k === 'q') rotateHeld(1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('wheel', wheel, { passive: false });
+    window.addEventListener('contextmenu', context);
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('wheel', wheel);
+      window.removeEventListener('contextmenu', context);
+      window.removeEventListener('keydown', key);
+    };
+  }, [drag?.id, solid.sides]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 들고만 있을 때(끌지 않을 때)도 키보드로 돌릴 수 있게
+  useEffect(() => {
+    if (!held || drag) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      const k = e.key.toLowerCase();
+      if (k === 'r') rotateHeld(e.shiftKey ? 1 : -1);
+      else if (k === 'e') rotateHeld(-1);
+      else if (k === 'q') rotateHeld(1);
+      else if (k === 'escape') setHeld(null);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [held?.id, !!drag, solid.sides]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!drag) return;
     const move = (e: PointerEvent) => {
@@ -108,6 +158,8 @@ export function NetBuilder() {
       if (!d) return;
       const cell = cells.find((x) => x.id === d.id);
       if (!cell) return;
+      // 끌지 않고 눌렀다 떼기만 했으면 든 채로 둔다 (그림 위 ↺ ↻ 버튼으로 돌린 뒤 붙이기)
+      if (!d.moved && !d.wasHeld) return;
       const slotsNow = freeSlots(cells, d.id);
       const m = magnet(slotsNow, d.center, edgeLength(cell));
       if (m.slot) {
@@ -206,7 +258,26 @@ export function NetBuilder() {
           ) : result.ok ? (
             <FoldSolution sol={{ kind: 'fold', solidId, labeling: result.labeling, edges: result.edges, root: result.root, finalQ: QUAT_IDENTITY, ops: [], labels: [] }} size={360} />
           ) : null}
-          {view === 'net' && <div className="canvas-hint">{held ? '파란 자리 가까이 끌어다 놓으면 붙어요' : '옮길 면을 꾹 눌러 끌어 보세요'}</div>}
+          {view === 'net' && held && drag && (
+            <div className="held-bar" aria-live="polite">
+              끄는 중 돌리기: <kbd>휠</kbd> · <kbd>오른쪽 클릭</kbd> · <kbd>R</kbd>
+            </div>
+          )}
+          {view === 'net' && held && !drag && (
+            <div className="held-bar" onPointerDown={(e) => e.stopPropagation()}>
+              <span>든 면</span>
+              <button onClick={() => rotateHeld(1)} title="반시계로 돌리기 (Q, Shift+R)" aria-label="반시계로 돌리기">
+                ↺
+              </button>
+              <button onClick={() => rotateHeld(-1)} title="시계로 돌리기 (E, R)" aria-label="시계로 돌리기">
+                ↻
+              </button>
+              <button className="link" onClick={() => setHeld(null)} title="내려놓기 (Esc)">
+                내려놓기
+              </button>
+            </div>
+          )}
+          {view === 'net' && <div className="canvas-hint">{held ? '파란 자리 가까이 끌어다 놓거나 눌러서 붙여요' : '옮길 면을 꾹 눌러 끌어 보세요'}</div>}
         </div>
         <div className="playbar">
           {view === 'net' ? (
@@ -272,16 +343,17 @@ export function NetBuilder() {
                     strokeWidth={0.05}
                   />
                 </svg>
-                <button onClick={() => setHeld({ ...held, up: rotateUp(held.up, solid.sides, 1) })}>↺ 돌리기</button>
-                <button onClick={() => setHeld({ ...held, up: rotateUp(held.up, solid.sides, -1) })}>↻ 돌리기</button>
+                <button onClick={() => rotateHeld(1)}>↺ 돌리기</button>
+                <button onClick={() => rotateHeld(-1)}>↻ 돌리기</button>
                 <button className="link" onClick={() => setHeld(null)}>
                   내려놓기
                 </button>
               </div>
               <p className="note">돌린 방향 그대로 붙어요. 칸 모양에 따라 가장 가까운 방향으로 맞춰져요.</p>
+              <p className="note">끄는 중에는 마우스 휠, 오른쪽 클릭, R 키로 돌릴 수 있어요. (Shift+R은 반대 방향)</p>
             </>
           ) : (
-            <p className="note">면을 꾹 눌러 끌어 보세요. 파란 자리 가까이 가면 자석처럼 끌려가 붙어요. 눌렀다 떼면 든 채로 있어서, 돌린 다음 놓을 수도 있어요.</p>
+            <p className="note">면을 꾹 눌러 끌어 보세요. 파란 자리 가까이 가면 자석처럼 끌려가 붙어요. 끄는 중에는 마우스 휠·오른쪽 클릭·R 키로 돌릴 수 있어요. 눌렀다 떼면 든 채로 있어서, 그림 위 ↺ ↻ 버튼으로 돌린 다음 파란 자리를 눌러 붙여도 돼요.</p>
           )}
 
           <h3>접으면</h3>

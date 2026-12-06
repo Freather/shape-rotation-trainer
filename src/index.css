@@ -92,6 +92,10 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; col
 .radial-wrap, .net-wrap { display: flex; align-items: center; justify-content: center; }
 .radial-wrap svg { max-width: 100%; height: auto; }
 .canvas-hint { position: absolute; right: 10px; bottom: 8px; font-size: 0.75rem; color: var(--muted); }
+.held-bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: var(--paper); border: 1px solid var(--ink); border-radius: var(--r); padding: 4px 8px; font-size: 0.85rem; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); white-space: nowrap; z-index: 2; }
+.held-bar button { min-width: 36px; font-size: 1.05rem; }
+.held-bar button.link { font-size: 0.85rem; min-width: 0; }
+.held-bar kbd { font: inherit; font-size: 0.78rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--hover); }
 .toast { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 4px 12px; border-radius: var(--r); font-size: 0.85rem; }
 .axis-legend { position: absolute; left: 10px; top: 10px; display: grid; gap: 1px; font-size: 0.75rem; font-weight: 600; }
 .playbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 10px 0; }
