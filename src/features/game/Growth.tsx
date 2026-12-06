@@ -1,10 +1,13 @@
 // 성장 탭: 레벨·칭호, 오늘의 퀘스트, 배지 모음, XP 얻는 법
 import { TITLES, XP, xpForLevel } from '../../engine/game';
+import { taRank } from '../../engine/timeAttack';
+import { useTimeAttack } from '../../store';
 import { useGame } from './useGame';
 import { XpBar } from './GameUi';
 
-export function Growth({ onPractice }: { onPractice: () => void }) {
+export function Growth({ onPractice, onTimeAttack }: { onPractice: () => void; onTimeAttack: () => void }) {
   const g = useGame();
+  const taBest = useTimeAttack((s) => s.runs.reduce((m, r) => Math.max(m, r.score), 0));
   const next = TITLES.find((t) => t.from > g.level.level);
   const earned = g.badges.filter((b) => b.earned).length;
   const questsDone = g.quests.filter((q) => q.done).length;
@@ -56,6 +59,17 @@ export function Growth({ onPractice }: { onPractice: () => void }) {
             문제 풀러 가기
           </button>
         )}
+      </section>
+
+      <section className="panel ta-card">
+        <span className="ta-card-icon">⏱️</span>
+        <div>
+          <h3>60초 타임어택</h3>
+          <p className="muted small">{taBest > 0 ? `내 최고 기록 ${taBest}점 ${taRank(taBest).icon} ${taRank(taBest).name}` : '60초 안에 몇 문제나 맞힐 수 있을까요?'}</p>
+        </div>
+        <button className="primary" onClick={onTimeAttack}>
+          도전하기
+        </button>
       </section>
 
       <section className="panel">

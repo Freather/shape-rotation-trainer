@@ -39,7 +39,8 @@ npm run build   # 정적 사이트 빌드 (dist/)
   - `rules.ts` 번호 규칙 세트 랜덤 생성 / `question.ts`·`blockQuestions.ts`·`octaQuestions.ts` 문제 유형 1~22 + 오답 보기
   - `daily.ts` 날짜별 기록·연속 일수·캘린더 알림
   - `game.ts` 게임 요소: XP·레벨·칭호·콤보·오늘의 퀘스트·배지 (풀이 기록에서 계산, 따로 저장하지 않음)
+  - `timeAttack.ts` 60초 타임어택 규칙: 점수·연속 보너스·시간 벌점·문제 순서
 - `src/render/` SVG 썸네일·애니메이션, three.js(R3F) 3D
-- `src/features/` 샌드박스 / 문제풀이 / 실전모드 / 오답노트 / 성장 / 매일 기록 / 통계 / 설정
+- `src/features/` 샌드박스 / 문제풀이 / 실전모드 / 오답노트 / 타임어택 / 성장 / 매일 기록 / 통계 / 설정
   - `quiz/PickerIcons.tsx`·`quiz/PracticePicker.tsx` 문제풀이 고르기 화면 (유형 그림, 레벨 카드, 예시 문제 미리보기)
-  - `game/` 상단 레벨 칩, XP·레벨업·배지 알림, 콤보 표시, 성장 탭
+  - `game/` 상단 레벨 칩, XP·레벨업·배지 알림, 콤보 표시, 성장 탭, 60초 타임어택

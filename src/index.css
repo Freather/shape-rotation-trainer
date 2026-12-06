@@ -364,6 +364,7 @@ input[type='time'] { border: 1px solid var(--line); border-radius: var(--r); pad
 .combo.hot { background: #ffe1d6; color: #c2410c; }
 @keyframes combo-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .game-toasts { position: fixed; top: 64px; right: 16px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; width: min(320px, calc(100% - 32px)); }
+.game-toasts.low { top: auto; bottom: 16px; flex-direction: column-reverse; }
 .game-toast { display: grid; gap: 2px; max-width: 100%; box-sizing: border-box; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid #e67700; border-radius: var(--r); padding: 8px 14px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); animation: toast-in 0.3s ease; font-size: 0.9rem; }
 .game-toast span { font-size: 0.8rem; color: var(--muted); }
 .game-toast.xp { border-left-color: #f5b700; padding: 4px 12px; font-size: 0.95rem; color: #b35c00; }
@@ -406,3 +407,44 @@ input[type='time'] { border: 1px solid var(--line); border-radius: var(--r); pad
   .quest { grid-template-columns: 24px minmax(0, 1fr) 44px; }
   .quest-bar { grid-column: 2 / 4; grid-row: 2; }
 }
+
+/* ---------------- 60초 타임어택 ---------------- */
+.ta-banner { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 16px; padding: 10px 14px; text-align: left; border-color: #f5b700; background: #fffaeb; }
+.ta-banner > span:first-child { font-size: 1.4rem; }
+.ta-banner .small { margin-left: auto; }
+.ta-ready, .ta-done { max-width: 560px; margin: 0 auto; text-align: center; display: grid; justify-items: center; gap: 8px; position: relative; overflow: hidden; }
+.ta-hero, .ta-rank { font-size: 3.2rem; line-height: 1; }
+.ta-ready h2, .ta-done h2 { margin: 0; }
+.ta-rules { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 4px; }
+.ta-best { margin: 0; }
+.ta-newbest { margin: 0; font-weight: 800; color: #c2410c; animation: combo-pop 0.5s ease; }
+.ta-stats { display: flex; gap: 20px; margin: 6px 0; }
+.ta-stats span { display: grid; font-size: 0.8rem; color: var(--muted); }
+.ta-stats b { font-size: 1.4rem; color: var(--ink); }
+.ta-confetti { font-size: 1.6rem; letter-spacing: 18px; animation: ta-fall 1.2s ease-out; pointer-events: none; }
+@keyframes ta-fall { from { transform: translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ta-recent { width: 100%; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; text-align: left; }
+.ta-recent h4 { margin: 0 0 6px; font-size: 0.85rem; color: var(--muted); }
+.ta-recent-row { display: grid; grid-template-columns: 48px 1fr 44px; gap: 8px; align-items: center; margin-bottom: 4px; font-size: 0.85rem; }
+.ta-recent-row b { text-align: right; }
+.ta-recent-track { height: 8px; background: #ecebe7; border-radius: 999px; overflow: hidden; }
+.ta-recent-track span { display: block; height: 100%; background: linear-gradient(90deg, #f5b700, #e67700); }
+.ta-play { max-width: 900px; margin: 0 auto; display: grid; gap: 10px; }
+.ta-bar { position: sticky; top: 50px; z-index: 5; display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 14px; }
+.ta-time { font-weight: 800; font-size: 1.2rem; min-width: 48px; font-variant-numeric: tabular-nums; }
+.ta-time.urgent { color: var(--bad); animation: combo-pop 1s ease infinite; }
+.ta-track { flex: 1; height: 12px; background: #ecebe7; border-radius: 999px; overflow: hidden; }
+.ta-track span { display: block; height: 100%; background: linear-gradient(90deg, #f5b700, #e67700); transition: width 0.1s linear; }
+.ta-track span.urgent { background: var(--bad); }
+.ta-score { font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.ta-q { position: relative; transition: box-shadow 0.15s; }
+.ta-q.flash-ok { box-shadow: 0 0 0 3px var(--good); }
+.ta-q.flash-ng { box-shadow: 0 0 0 3px var(--bad); animation: ta-shake 0.3s; }
+@keyframes ta-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.ta-penalty { position: absolute; top: 10px; right: 16px; margin: 0; color: var(--bad); font-weight: 800; font-size: 1.3rem; animation: toast-in 0.2s ease; }
+.ta-card { display: flex; align-items: center; gap: 14px; }
+.ta-card > div { flex: 1; }
+.ta-card h3, .ta-card p { margin: 0; }
+.ta-card-icon { font-size: 2rem; }
+@media (prefers-reduced-motion: reduce) { .ta-time.urgent, .ta-q.flash-ng, .ta-confetti, .ta-newbest { animation: none; } }
+@media (max-width: 640px) { .ta-banner .small { display: none; } }

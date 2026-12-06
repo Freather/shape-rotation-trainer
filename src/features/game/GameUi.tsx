@@ -41,7 +41,10 @@ interface Toast {
  * 기록이 바뀌어 게임 요약이 달라지면 알림을 띄운다.
  * 처음 화면을 열 때는 띄우지 않고, 그 뒤에 늘어난 것만 알린다.
  */
-export function GameToasts({ g }: { g: GameSummary }) {
+export function GameToasts({ g, quiet }: { g: GameSummary; quiet?: boolean }) {
+  // quiet: 타임어택처럼 빨리 푸는 화면 — 문제마다 뜨는 +XP는 빼고, 나머지는 아래쪽에 띄운다
+  const quietRef = useRef(quiet);
+  quietRef.current = quiet;
   const prev = useRef<GameSummary | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextId = useRef(1);
@@ -52,7 +55,7 @@ export function GameToasts({ g }: { g: GameSummary }) {
     if (!p) return;
     const add: Toast[] = [];
     const push = (t: Omit<Toast, 'id'>) => add.push({ ...t, id: nextId.current++ });
-    if (g.totalXp > p.totalXp) push({ kind: 'xp', text: `+${g.totalXp - p.totalXp} XP` });
+    if (g.totalXp > p.totalXp && !quietRef.current) push({ kind: 'xp', text: `+${g.totalXp - p.totalXp} XP` });
     if (g.level.level > p.level.level) push({ kind: 'level', text: `레벨 업! Lv.${g.level.level}`, sub: g.level.title !== p.level.title ? `새 칭호: ${g.level.title}` : g.level.title });
     const had = new Set(p.badges.filter((b) => b.earned).map((b) => b.id));
     for (const b of g.badges) if (b.earned && !had.has(b.id)) push({ kind: 'badge', text: `${b.icon} 배지 획득: ${b.name}`, sub: b.desc });
@@ -70,7 +73,7 @@ export function GameToasts({ g }: { g: GameSummary }) {
 
   if (!toasts.length) return null;
   return (
-    <div className="game-toasts" aria-live="polite">
+    <div className={quiet ? 'game-toasts low' : 'game-toasts'} aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`game-toast ${t.kind}`}>
           <b>{t.text}</b>

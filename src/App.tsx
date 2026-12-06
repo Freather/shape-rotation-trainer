@@ -9,6 +9,7 @@ import { Daily, useToday } from './features/daily/Daily';
 import { dayKey } from './engine/daily';
 import { useRecords, useSettings } from './store';
 import { Growth } from './features/game/Growth';
+import { TimeAttack } from './features/game/TimeAttack';
 import { GameToasts, LevelChip } from './features/game/GameUi';
 import { useGame } from './features/game/useGame';
 
@@ -17,12 +18,15 @@ const TABS = [
   ['practice', '문제풀이'],
   ['exam', '실전모드'],
   ['review', '오답노트'],
+  ['timeattack', '타임어택'],
   ['growth', '성장'],
   ['daily', '매일 기록'],
   ['stats', '통계'],
   ['settings', '설정'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** 설정에서 게임 요소를 끄면 숨기는 탭 */
+const GAME_TABS: Tab[] = ['timeattack', 'growth'];
 
 const initialTab = (): Tab => {
   const h = location.hash.slice(1);
@@ -82,7 +86,7 @@ export default function App() {
       <header className="top">
         <h1>도형추리 트레이너</h1>
         <nav>
-          {TABS.filter(([id]) => gameOn || id !== 'growth').map(([id, name]) => (
+          {TABS.filter(([id]) => gameOn || !GAME_TABS.includes(id)).map(([id, name]) => (
             <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => go(id)}>
               {name}
               {id === 'review' && wrongCount > 0 && <span className="badge">{wrongCount}</span>}
@@ -100,12 +104,14 @@ export default function App() {
         {tab === 'practice' && <Practice />}
         {tab === 'exam' && <Exam />}
         {tab === 'review' && <Review />}
-        {tab === 'growth' && (gameOn ? <Growth onPractice={() => go('practice')} /> : <div className="panel muted">설정에서 게임 요소를 켜면 볼 수 있어요.</div>)}
+        {GAME_TABS.includes(tab) && !gameOn && <div className="panel muted">설정에서 게임 요소를 켜면 볼 수 있어요.</div>}
+        {tab === 'timeattack' && gameOn && <TimeAttack />}
+        {tab === 'growth' && gameOn && <Growth onPractice={() => go('practice')} onTimeAttack={() => go('timeattack')} />}
         {tab === 'daily' && <Daily />}
         {tab === 'stats' && <Stats />}
         {tab === 'settings' && <SettingsPage />}
       </main>
-      {gameOn && <GameToasts g={game} />}
+      {gameOn && <GameToasts g={game} quiet={tab === 'timeattack'} />}
     </div>
   );
 }

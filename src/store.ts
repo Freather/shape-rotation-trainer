@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { MistakeTag, QType } from './engine/question';
 import type { SolidId } from './engine/solids';
 import type { Family } from './engine/radial/model';
+import type { TaRun } from './engine/timeAttack';
 import { generateBlockRuleSet, generateOctaRuleSet, generateRadialRuleSet, generateSolidRuleSet, type RuleSet } from './engine/rules';
 
 export interface Settings {
@@ -54,6 +55,22 @@ export const useSettings = create<SettingsState>()(
       reset: () => set(DEFAULT_SETTINGS),
     }),
     { name: 'srt-settings-v2' },
+  ),
+);
+
+/** 60초 타임어택 기록 (최근 30회) */
+interface TimeAttackState {
+  runs: TaRun[];
+  addRun: (r: TaRun) => void;
+}
+
+export const useTimeAttack = create<TimeAttackState>()(
+  persist(
+    (set) => ({
+      runs: [],
+      addRun: (r) => set((s) => ({ runs: [...s.runs, r].slice(-30) })),
+    }),
+    { name: 'srt-timeattack' },
   ),
 );
 

@@ -167,6 +167,13 @@ export function Practice() {
         <div className="panel">
           <h2>문제풀이</h2>
           <p className="lead">유형을 고르면 오른쪽에 예시가 나와요.</p>
+          {gameOn && (
+            <button className="ta-banner" onClick={() => (location.hash = 'timeattack')}>
+              <span>⏱️</span>
+              <b>60초 타임어택</b>
+              <span className="muted small">쉬운 문제를 빠르게 연속으로</span>
+            </button>
+          )}
           <div className="type-groups">
             {TYPE_GROUPS.map((g) => (
               <div key={g.title} className="type-group">
