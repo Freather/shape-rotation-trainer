@@ -2,8 +2,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { QTYPE_NAMES, generateQuestion, type QType, type Question } from '../../engine/question';
 import { randomSeed } from '../../engine/rng';
-import { SOLID_IDS, SOLID_NAMES, type SolidId } from '../../engine/solids';
+import { SOLID_IDS, type SolidId } from '../../engine/solids';
 import { buildRuleSet, useRecords, useSettings, type SetParams } from '../../store';
+import { TypePic } from './PickerIcons';
+import { LevelCards, SamplePreview, SolidChoices, familyOf } from './PracticePicker';
 import { QuestionView } from './QuestionView';
 import { RulePages, RuleSummary } from './RulePages';
 import { Scratchpad } from './Scratchpad';
@@ -83,12 +85,17 @@ export function Practice() {
   const [showScratch, setShowScratch] = useState(true);
   const [score, setScore] = useState({ ok: 0, total: 0 });
   const t0 = useRef(0);
+  const sideRef = useRef<HTMLDivElement>(null);
   const allowMirror = useSettings((s) => s.allowMirrorRules);
   const addAnswer = useRecords((s) => s.addAnswer);
   const addWrong = useRecords((s) => s.addWrong);
 
+  const [sampleSeed, setSampleSeed] = useState(() => randomSeed());
   const ruleSet = useMemo(() => (setParams ? buildRuleSet(setParams) : null), [setParams]);
   const effType: QType = type === 8 ? 8 : type;
+  const allowedKinds = KINDS_FOR[type];
+  const effKind: RuleKind =
+    type === 8 ? 'radial' : type === 12 ? 'block' : type === 20 ? 'octa' : allowedKinds ? (allowedKinds.includes(ruleKind) ? ruleKind : allowedKinds[0]) : 'solid';
 
   const newQuestion = useCallback(
     (sp: SetParams | null) => {
@@ -104,21 +111,28 @@ export function Practice() {
     [effType, level, solid],
   );
 
+  /** 규칙형 유형이면 규칙 세트 조건, 아니면 null */
+  const ruleParams = (seed: number): SetParams | null => {
+    if (!RULE_TYPES.includes(type)) return null;
+    const kind = effKind;
+    const lv = kind === 'radial' ? Math.min(4, level) : level;
+    return kind === 'solid'
+      ? { kind: 'solid', level: lv, seed, solidId: solid || undefined, allowMirror }
+      : kind === 'block'
+        ? { kind: 'block', level: lv, seed }
+        : kind === 'octa'
+          ? { kind: 'octa', level: lv, seed }
+          : { kind: 'radial', level: lv, seed };
+  };
+
+  // 미리보기 문제에 쓸 규칙 세트 조건 (같은 조건이면 같은 예시)
+  const sampleParams = useMemo(() => ruleParams(sampleSeed), [type, effKind, level, solid, allowMirror, sampleSeed]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const start = () => {
     setScore({ ok: 0, total: 0 });
     setCount(0);
-    if (RULE_TYPES.includes(type)) {
-      const allowed = KINDS_FOR[type];
-      const kind: RuleKind = type === 8 ? 'radial' : type === 12 ? 'block' : type === 20 ? 'octa' : allowed ? (allowed.includes(ruleKind) ? ruleKind : allowed[0]) : 'solid';
-      const lv = kind === 'radial' ? Math.min(4, level) : level;
-      const sp: SetParams =
-        kind === 'solid'
-          ? { kind: 'solid', level: lv, seed: randomSeed(), solidId: solid || undefined, allowMirror }
-          : kind === 'block'
-            ? { kind: 'block', level: lv, seed: randomSeed() }
-            : kind === 'octa'
-              ? { kind: 'octa', level: lv, seed: randomSeed() }
-              : { kind: 'radial', level: lv, seed: randomSeed() };
+    const sp = ruleParams(randomSeed());
+    if (sp) {
       setSetParams(sp);
       setPhase('rules');
     } else {
@@ -142,71 +156,81 @@ export function Practice() {
   if (phase === 'config') {
     const showSolid = type !== 8 && type !== 9 && type < 12 && !(type === 11 && ruleKind !== 'solid');
     const solidChoices = SOLID_IDS.filter((id) => !([4, 5, 6, 7].includes(type) && (id === 'dodeca' || id === 'icosa' || (type === 6 && id === 'tetra'))));
+    const desc = TYPE_GROUPS.flatMap((g) => g.items).find(([t]) => t === type)?.[1];
+    const solidValue = solid && solidChoices.includes(solid) ? solid : '';
     return (
-      <div className="panel">
-        <h2>문제풀이</h2>
-        <p className="lead">한 문제씩 풀고 바로 채점해요. 틀린 문제는 오답노트에 모여요.</p>
-        <div className="type-groups">
-          {TYPE_GROUPS.map((g) => (
-            <div key={g.title} className="type-group">
-              <h4>{g.title}</h4>
-              {g.items.map(([t, desc]) => (
-                <button
-                  key={t}
-                  className={type === t ? 'type-item on' : 'type-item'}
-                  onClick={() => {
-                    setType(t);
-                    setLevel((l) => Math.min(l, maxLevel(t)));
-                  }}
-                >
-                  <b>{QTYPE_NAMES[t]}</b>
-                  <span>{desc}</span>
-                </button>
-              ))}
-            </div>
-          ))}
+      <div className="pick-layout">
+        <div className="panel">
+          <h2>문제풀이</h2>
+          <p className="lead">유형을 고르면 오른쪽에 예시가 나와요.</p>
+          <div className="type-groups">
+            {TYPE_GROUPS.map((g) => (
+              <div key={g.title} className="type-group">
+                <h4>{g.title}</h4>
+                {g.items.map(([t, d]) => (
+                  <button
+                    key={t}
+                    title={d}
+                    className={type === t ? 'type-item on' : 'type-item'}
+                    onClick={() => {
+                      setType(t);
+                      setLevel((l) => Math.min(l, maxLevel(t)));
+                      // 좁은 화면에서는 설정·예시가 아래에 있으므로 그쪽으로 내려 준다
+                      if (window.innerWidth <= 900) requestAnimationFrame(() => sideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                    }}
+                  >
+                    <TypePic type={t} />
+                    <b>{QTYPE_NAMES[t]}</b>
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="field-label">레벨</div>
-        <div className="seg">
-          {Array.from({ length: maxLevel(type) }, (_, i) => i + 1).map((l) => (
-            <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)}>
-              {l}
+
+        <div className="panel pick-side" ref={sideRef}>
+          <div className="pick-title">
+            <TypePic type={type} />
+            <div>
+              <h3>{QTYPE_NAMES[type]}</h3>
+              <p className="muted">{desc}</p>
+            </div>
+          </div>
+          {KINDS_FOR[type] && (
+            <>
+              <div className="field-label">규칙 종류</div>
+              <div className="seg">
+                {KINDS_FOR[type]!.map((k) => (
+                  <button key={k} className={effKind === k ? 'on' : ''} onClick={() => setRuleKind(k)}>
+                    {KIND_NAMES[k]}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="field-label">레벨</div>
+          <LevelCards family={familyOf(type, effKind)} max={maxLevel(type)} level={level} onPick={setLevel} />
+          {showSolid && (
+            <>
+              <div className="field-label">도형</div>
+              <SolidChoices choices={solidChoices} value={solidValue} level={level} onPick={setSolid} />
+            </>
+          )}
+          <SamplePreview
+            type={effType}
+            level={level}
+            solidId={solidValue || undefined}
+            setParams={sampleParams}
+            seed={sampleSeed}
+            onShuffle={() => setSampleSeed(randomSeed())}
+          />
+          <div className="start-row">
+            <button className="primary big" onClick={start}>
+              Lv.{level} 시작하기
             </button>
-          ))}
+          </div>
+          <LevelGuide />
         </div>
-        {showSolid && (
-          <>
-            <div className="field-label">도형</div>
-            <div className="seg">
-              <button className={solid === '' ? 'on' : ''} onClick={() => setSolid('')}>
-                레벨에 맞게
-              </button>
-              {solidChoices.map((id) => (
-                <button key={id} className={solid === id ? 'on' : ''} onClick={() => setSolid(id)}>
-                  {SOLID_NAMES[id]}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {KINDS_FOR[type] && (
-          <>
-            <div className="field-label">규칙 종류</div>
-            <div className="seg">
-              {KINDS_FOR[type]!.map((k) => (
-                <button key={k} className={(KINDS_FOR[type]!.includes(ruleKind) ? ruleKind : KINDS_FOR[type]![0]) === k ? 'on' : ''} onClick={() => setRuleKind(k)}>
-                  {KIND_NAMES[k]}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <div className="start-row">
-          <button className="primary big" onClick={start}>
-            시작하기
-          </button>
-        </div>
-        <LevelGuide />
       </div>
     );
   }

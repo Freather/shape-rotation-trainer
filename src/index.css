@@ -73,11 +73,52 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; col
 /* 문제 유형 고르기 */
 .type-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .type-group h4 { margin: 0 0 6px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
-.type-item { display: block; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; }
-.type-item b { display: block; font-weight: 600; }
-.type-item span { font-size: 0.82rem; color: var(--muted); }
+.type-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; margin-bottom: 6px; }
+.type-item b { font-weight: 600; font-size: 0.92rem; }
+.type-item .pic-row { flex: none; width: 86px; color: var(--ink-2); }
 .type-item.on { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: none; }
-.type-item.on span { color: #c9ccd0; }
+.type-item.on .pic-row { color: #fff; }
+
+/* 문제풀이 고르기: 왼쪽 유형 목록, 오른쪽 고른 유형 설정 + 예시 */
+.pick-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+.pick-layout .type-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pick-side { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow-y: auto; }
+.pick-title { display: flex; gap: 12px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.pick-title .pic-row { height: 44px; flex: none; }
+.pick-title h3 { margin: 0 0 2px; }
+.pick-title p { margin: 0; font-size: 0.85rem; }
+.level-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.level-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; text-align: center; min-width: 0; }
+.level-card .lv-head { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.level-card .lv-pic { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 40px; justify-content: center; }
+.level-card .lv-text { font-size: 0.74rem; color: var(--muted); line-height: 1.25; }
+.level-card.on { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: none; }
+.level-card.on .lv-text, .level-card.on .stars .off { color: #9da2a8; }
+.stars { font-size: 0.62rem; letter-spacing: 1px; color: #e8a400; }
+.stars .off { color: #d9d6d0; }
+.turns { display: inline-flex; margin-left: 2px; }
+.turns svg.maybe { opacity: 0.35; }
+.pic-group { display: inline-flex; gap: 1px; }
+.pic-count { display: inline-flex; align-items: center; font-size: 0.8rem; font-weight: 700; }
+.solid-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+.solid-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px; font-size: 0.8rem; min-width: 64px; }
+.solid-card.on { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: none; }
+.sample { margin-top: 18px; border: 1px dashed #b9b5ad; border-radius: var(--r); padding: 10px 12px; background: #fcfcfb; }
+.sample-head { display: flex; justify-content: space-between; align-items: center; }
+.sample-prompt { margin: 4px 0 8px; font-size: 0.82rem; color: var(--ink-2); }
+.sample-stem { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.sample-stem .rule-badge { min-width: 24px; height: 22px; font-size: 0.8rem; }
+.sample-opts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.sample-opts.text { grid-template-columns: 1fr; font-size: 0.8rem; }
+.sample-opt { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--line); border-radius: var(--r); background: var(--paper); padding: 2px; overflow: hidden; }
+.sample-opts.text .sample-opt { flex-direction: row; gap: 8px; padding: 4px 8px; }
+.sample-opt .opt-mark { font-size: 0.75rem; color: var(--muted); align-self: flex-start; }
+.sample .fig { margin: 0; }
+.sample .fig figcaption { font-size: 0.72rem; }
+@media (max-width: 900px) {
+  .pick-layout { grid-template-columns: 1fr; }
+  .pick-side { position: static; max-height: none; }
+}
 .start-row { display: flex; gap: 12px; align-items: center; margin-top: 22px; flex-wrap: wrap; }
 .guide { margin-top: 18px; font-size: 0.88rem; }
 .guide summary { cursor: pointer; color: var(--ink-2); }
