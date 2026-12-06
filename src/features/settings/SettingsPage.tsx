@@ -38,6 +38,9 @@ export function SettingsPage() {
         <label className="check">
           <input type="checkbox" checked={s.allowMirrorRules} onChange={(e) => s.set({ allowMirrorRules: e.target.checked })} /> 입체 규칙에 거울 반전도 넣기
         </label>
+        <label className="check">
+          <input type="checkbox" checked={s.gameOn} onChange={(e) => s.set({ gameOn: e.target.checked })} /> 게임 요소 보이기 (XP·레벨·콤보·배지 알림). 꺼도 기록은 그대로 쌓여요
+        </label>
         <button onClick={s.reset}>처음 설정으로</button>
       </div>
       <h3>회전 방향 읽는 법</h3>

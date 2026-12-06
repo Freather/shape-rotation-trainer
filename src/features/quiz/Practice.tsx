@@ -5,6 +5,8 @@ import { randomSeed } from '../../engine/rng';
 import { SOLID_IDS, type SolidId } from '../../engine/solids';
 import { buildRuleSet, useRecords, useSettings, type SetParams } from '../../store';
 import { TypePic } from './PickerIcons';
+import { ComboBadge } from '../game/GameUi';
+import { useGame } from '../game/useGame';
 import { LevelCards, SamplePreview, SolidChoices, familyOf } from './PracticePicker';
 import { QuestionView } from './QuestionView';
 import { RulePages, RuleSummary } from './RulePages';
@@ -86,6 +88,8 @@ export function Practice() {
   const [score, setScore] = useState({ ok: 0, total: 0 });
   const t0 = useRef(0);
   const sideRef = useRef<HTMLDivElement>(null);
+  const gameOn = useSettings((s) => s.gameOn);
+  const game = useGame();
   const allowMirror = useSettings((s) => s.allowMirrorRules);
   const addAnswer = useRecords((s) => s.addAnswer);
   const addWrong = useRecords((s) => s.addWrong);
@@ -256,6 +260,7 @@ export function Practice() {
           {QTYPE_NAMES[q.type]} · 레벨 {q.level}
         </span>
         <span className="spacer" />
+        {gameOn && <ComboBadge combo={game.combo} />}
         <span className="muted">
           {score.total}문제 중 {score.ok}개 맞힘
         </span>

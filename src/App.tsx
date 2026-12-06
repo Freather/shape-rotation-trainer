@@ -8,12 +8,16 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { Daily, useToday } from './features/daily/Daily';
 import { dayKey } from './engine/daily';
 import { useRecords, useSettings } from './store';
+import { Growth } from './features/game/Growth';
+import { GameToasts, LevelChip } from './features/game/GameUi';
+import { useGame } from './features/game/useGame';
 
 const TABS = [
   ['sandbox', '샌드박스'],
   ['practice', '문제풀이'],
   ['exam', '실전모드'],
   ['review', '오답노트'],
+  ['growth', '성장'],
   ['daily', '매일 기록'],
   ['stats', '통계'],
   ['settings', '설정'],
@@ -57,6 +61,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const wrongCount = useRecords((s) => s.wrong.length);
   const { todayCount, goal, streak } = useToday();
+  const gameOn = useSettings((s) => s.gameOn);
+  const game = useGame();
   useDailyNotification(todayCount);
   const go = (t: Tab) => {
     setTab(t);
@@ -76,13 +82,14 @@ export default function App() {
       <header className="top">
         <h1>도형추리 트레이너</h1>
         <nav>
-          {TABS.map(([id, name]) => (
+          {TABS.filter(([id]) => gameOn || id !== 'growth').map(([id, name]) => (
             <button key={id} className={tab === id ? 'tab active' : 'tab'} onClick={() => go(id)}>
               {name}
               {id === 'review' && wrongCount > 0 && <span className="badge">{wrongCount}</span>}
             </button>
           ))}
         </nav>
+        {gameOn && <LevelChip g={game} onClick={() => go('growth')} />}
         <button className={todayCount >= goal ? 'today-chip done' : 'today-chip'} onClick={() => go('daily')} title="매일 기록 보기">
           오늘 {todayCount}/{goal}
           {streak > 0 && <span> · {streak}일째</span>}
@@ -93,10 +100,12 @@ export default function App() {
         {tab === 'practice' && <Practice />}
         {tab === 'exam' && <Exam />}
         {tab === 'review' && <Review />}
+        {tab === 'growth' && (gameOn ? <Growth onPractice={() => go('practice')} /> : <div className="panel muted">설정에서 게임 요소를 켜면 볼 수 있어요.</div>)}
         {tab === 'daily' && <Daily />}
         {tab === 'stats' && <Stats />}
         {tab === 'settings' && <SettingsPage />}
       </main>
+      {gameOn && <GameToasts g={game} />}
     </div>
   );
 }

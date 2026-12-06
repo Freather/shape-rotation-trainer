@@ -22,6 +22,8 @@ export interface Settings {
   reminderTime: string;
   /** 사이트를 열어 두었을 때 브라우저 알림 */
   notifyOn: boolean;
+  /** XP·레벨·콤보·배지 같은 게임 요소 보이기 */
+  gameOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyGoal: 20,
   reminderTime: '20:00',
   notifyOn: false,
+  gameOn: true,
 };
 
 interface SettingsState extends Settings {
