@@ -36,6 +36,9 @@ export function Exam() {
   // 문제 푸는 중 규칙 보기: 설정에서 허용하지 않으면 시험 한 번에 한 번만
   const [ruleUsed, setRuleUsed] = useState(false);
   const [review, setReview] = useState<number | null>(null);
+  // 바로 채점: 문제마다 채점·풀이를 보여 준 상태인지 (이때는 시간이 멈춤)
+  const [shown, setShown] = useState<boolean[]>([]);
+  const instant = settings.examInstant;
   const qStart = useRef(0);
 
   const ruleSet = useMemo(() => (sheet?.setParams ? buildRuleSet(sheet.setParams) : null), [sheet]);
@@ -50,6 +53,7 @@ export function Exam() {
       setSheet({ setParams: null, questions });
       setAnswers(questions.map(() => null));
       setTimes(questions.map(() => 0));
+      setShown(questions.map(() => false));
       setIdx(0);
       setReview(null);
       setRuleUsed(false);
@@ -73,6 +77,7 @@ export function Exam() {
     setSheet({ setParams: sp, questions });
     setAnswers(questions.map(() => null));
     setTimes(questions.map(() => 0));
+      setShown(questions.map(() => false));
     setIdx(0);
     setReview(null);
     setRuleUsed(false);
@@ -99,10 +104,19 @@ export function Exam() {
     setPhase('result');
   };
 
+  /** 바로 채점: 지금 문제를 채점해 풀이를 보여 주고 시간을 멈춘다 (answer null = 시간 초과) */
+  const reveal = (answer: number | null) => {
+    if (shown[idx]) return;
+    setAnswers((a) => a.map((x, j) => (j === idx ? answer : x)));
+    setTimes((t) => t.map((x, j) => (j === idx ? x + performance.now() - qStart.current : x)));
+    setShown((s) => s.map((x, j) => (j === idx ? true : x)));
+  };
+
   const goNext = () => {
     if (!sheet) return;
     const t = [...times];
-    t[idx] += performance.now() - qStart.current;
+    // 바로 채점으로 이미 시간을 잰 문제는 풀이 보는 시간을 더하지 않는다
+    if (!shown[idx]) t[idx] += performance.now() - qStart.current;
     setTimes(t);
     qStart.current = performance.now();
     setShowRules(false);
@@ -119,20 +133,29 @@ export function Exam() {
   goNextRef.current = goNext;
   const finishRef = useRef(finish);
   finishRef.current = finish;
+  const paused = instant && !!shown[idx];
+  const revealRef = useRef(reveal);
+  revealRef.current = reveal;
   useEffect(() => {
-    if (phase !== 'run') return;
+    if (phase !== 'run' || paused) return;
     const id = setInterval(() => setLeft((l) => l - 1), 1000);
     return () => clearInterval(id);
-  }, [phase]);
+  }, [phase, paused]);
   useEffect(() => {
-    if (phase !== 'run' || left > 0) return;
-    if (settings.timerMode === 'perQuestion') goNextRef.current();
+    if (phase !== 'run' || left > 0 || paused) return;
+    if (settings.timerMode === 'perQuestion') {
+      // 바로 채점이면 시간 초과로 채점하고 풀이를 보여 준다
+      if (instant) revealRef.current(answers[idx]);
+      else goNextRef.current();
+    }
     else {
       const t = [...times];
       t[idx] += performance.now() - qStart.current;
       finishRef.current(t);
     }
-  }, [left, phase, settings.timerMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [left, phase, settings.timerMode, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const gradeNote = instant ? '문제마다 바로 채점하고 풀이를 보여 줘요. 풀이를 보는 동안 시간은 멈춰요.' : '채점은 마지막에 한 번에 해요.';
 
   if (phase === 'config') {
     return (
@@ -140,8 +163,8 @@ export function Exam() {
         <h2>실전 모드</h2>
         <p className="lead">
           {kind === 'net'
-            ? '전개도 문제를 섞어서 이어서 풀어요. 입체를 보고 모양이 다른 전개도 중 맞는 것 고르기가 가장 많이 나와요. 채점은 마지막에 한 번에 해요.'
-            : `시험처럼 규칙 2쪽을 먼저 보고, 문제를 이어서 풀어요. 채점은 마지막에 한 번에 해요.${settings.allowRuleReviewInExam ? '' : ' 문제 푸는 중에 규칙은 한 번만 다시 볼 수 있어요.'}`}
+            ? '전개도 문제를 섞어서 이어서 풀어요. 입체를 보고 모양이 다른 전개도 중 맞는 것 고르기가 가장 많이 나와요. ' + gradeNote
+            : `시험처럼 규칙 2쪽을 먼저 보고, 문제를 이어서 풀어요. ${gradeNote}${settings.allowRuleReviewInExam ? '' : ' 문제 푸는 중에 규칙은 한 번만 다시 볼 수 있어요.'}`}
         </p>
         <div className="field-label">종류</div>
         <div className="seg">
@@ -200,7 +223,14 @@ export function Exam() {
           <span>
             문제 {idx + 1} / {sheet.questions.length}
           </span>
-          <span className={left <= 10 ? 'timer urgent' : 'timer'}>{Math.max(0, left)}초</span>
+          <span className={left <= 10 && !paused ? 'timer urgent' : 'timer'}>
+            {Math.max(0, left)}초{paused && ' (멈춤)'}
+          </span>
+          {instant && (
+            <span className="muted">
+              {sheet.questions.filter((qq, i) => shown[i] && answers[i] === qq.answer).length}개 맞힘
+            </span>
+          )}
           {!ruleSet ? null : settings.allowRuleReviewInExam ? (
             <button onClick={() => setShowRules((s) => !s)}>{showRules ? '규칙 닫기' : '규칙 보기'}</button>
           ) : showRules ? (
@@ -224,12 +254,12 @@ export function Exam() {
           q={q}
           number={idx + 1}
           selected={answers[idx]}
-          onSelect={(i) => setAnswers((a) => a.map((x, j) => (j === idx ? i : x)))}
-          revealed={false}
+          onSelect={instant ? (shown[idx] ? undefined : reveal) : (i) => setAnswers((a) => a.map((x, j) => (j === idx ? i : x)))}
+          revealed={instant && !!shown[idx]}
         />
         <div className="next-row">
-          <button className="primary big" onClick={goNext}>
-            {idx + 1 >= sheet.questions.length ? '제출하기' : '다음 문제'}
+          <button className={instant && !shown[idx] ? 'big' : 'primary big'} onClick={goNext}>
+            {idx + 1 >= sheet.questions.length ? (instant ? '결과 보기' : '제출하기') : instant && !shown[idx] ? '답 없이 넘기기' : '다음 문제'}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 // 60초 타임어택: 준비 → 풀기(남은 시간 막대, 점수, 연속) → 결과(최고 기록, 등급)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { generateQuestion, optionMark, type Question } from '../../engine/question';
+import { MISTAKE_NAMES, generateQuestion, optionMark, type Question } from '../../engine/question';
+import { SolutionView } from '../../render/SolutionPlayer';
 import { randomSeed } from '../../engine/rng';
 import {
   TA_DURATION_MS,
@@ -31,6 +32,8 @@ export function TimeAttack() {
   const [startedAt, setStartedAt] = useState(0);
   const [now, setNow] = useState(0);
   const [flash, setFlash] = useState<{ pick: number; ok: boolean } | null>(null);
+  /** 틀려서 풀이를 보는 중 (시계 멈춤) */
+  const paused = !!flash && !flash.ok;
   const [last, setLast] = useState<{ run: TaRun; prevBest: number } | null>(null);
   const qStart = useRef(0);
   const stRef = useRef(st);
@@ -53,7 +56,7 @@ export function TimeAttack() {
 
   // 시계: 0.1초마다 갱신, 시간이 다 되면 결과로
   useEffect(() => {
-    if (phase !== 'play') return;
+    if (phase !== 'play' || paused) return;
     const id = setInterval(() => {
       const t = performance.now();
       setNow(t);
@@ -67,7 +70,24 @@ export function TimeAttack() {
       }
     }, 100);
     return () => clearInterval(id);
-  }, [phase, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, startedAt, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nextQuestion = () => {
+    setFlash(null);
+    setIndex((n) => n + 1);
+    qStart.current = performance.now();
+  };
+
+  // 틀리면 시계를 멈추고 정답·풀이를 보여 준다. '계속하기'를 누르면 멈춘 만큼 시작 시각을 밀어 시간을 돌려준다
+  const pausedAt = useRef<number | null>(null);
+  const resume = () => {
+    if (pausedAt.current !== null) {
+      const d = performance.now() - pausedAt.current;
+      setStartedAt((s) => s + d);
+      pausedAt.current = null;
+    }
+    nextQuestion();
+  };
 
   const answer = (i: number) => {
     if (!q || flash) return;
@@ -76,11 +96,8 @@ export function TimeAttack() {
     addAnswer({ ts: Date.now(), type: q.type, level: q.level, solidId: q.solidId, correct: ok, timeMs: t - qStart.current, tag: q.options[i].tag, mode: 'practice' });
     setSt((s) => taAnswer(s, ok));
     setFlash({ pick: i, ok });
-    setTimeout(() => {
-      setFlash(null);
-      setIndex((n) => n + 1);
-      qStart.current = performance.now();
-    }, ok ? 250 : 650);
+    if (ok) setTimeout(nextQuestion, 350);
+    else pausedAt.current = t;
   };
 
   if (phase === 'ready') {
@@ -181,7 +198,31 @@ export function TimeAttack() {
             );
           })}
         </div>
-        {flash && !flash.ok && <p className="ta-penalty">−{TA_PENALTY_MS / 1000}초</p>}
+        {flash?.ok && (
+          <div className="result-banner good ta-result" role="status">
+            <span className="result-mark" aria-hidden="true">O</span>
+            <b>정답이에요!</b>
+          </div>
+        )}
+        {paused && flash && (
+          <div className="feedback">
+            <div className="result-banner bad" role="status">
+              <span className="result-mark" aria-hidden="true">X</span>
+              <span>
+                <b>오답이에요</b> <span className="ta-penalty-inline">−{TA_PENALTY_MS / 1000}초</span>
+                <span className="result-sub">
+                  정답은 {optionMark(q.answer)}번이에요. 고른 {optionMark(flash.pick)}번은 '{MISTAKE_NAMES[q.options[flash.pick].tag]}' 함정이었어요. 풀이를 보는 동안 시간은 멈춰요.
+                </span>
+              </span>
+            </div>
+            <SolutionView sol={q.solution} />
+            <div className="next-row">
+              <button className="primary big" onClick={resume} autoFocus>
+                계속하기
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

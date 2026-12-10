@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BLOCK_TYPES, MISTAKE_NAMES, optionMark, type Question } from '../../engine/question';
 import { FigureView } from '../../ui/FigureView';
 import { Parts, RuleBadge } from '../../ui/Parts';
@@ -67,7 +67,14 @@ export function QuestionView({
   revealed: boolean;
   extraTop?: React.ReactNode;
 }) {
-  const [showSol, setShowSol] = useState(false);
+  // 답을 고르면 풀이를 바로 펼쳐 보여 준다 (직접 닫을 수 있음)
+  const [solChoice, setSolChoice] = useState<boolean | null>(null);
+  const showSol = solChoice ?? revealed;
+  const setShowSol = (f: (s: boolean) => boolean) => setSolChoice(f(showSol));
+  const feedbackRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (revealed && onSelect) feedbackRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [revealed]); // eslint-disable-line react-hooks/exhaustive-deps
   const textOptions = q.options.some((o) => o.figure.kind === 'text' || o.figure.kind === 'ox');
   const correct = selected === q.answer;
   const marks = viewMarks(q);
@@ -133,13 +140,18 @@ export function QuestionView({
         })}
       </div>
       {revealed && (
-        <div className="feedback">
-          <div className={correct ? 'result-line good' : 'result-line bad'}>
-            {selected === null
-              ? `답을 고르지 않았어요. 정답은 ${optionMark(q.answer)}번이에요.`
-              : correct
-                ? '맞았어요.'
-                : `틀렸어요. 정답은 ${optionMark(q.answer)}번이에요. 고른 보기는 '${MISTAKE_NAMES[q.options[selected].tag]}' 함정이었어요.`}
+        <div className="feedback" ref={feedbackRef}>
+          <div className={correct ? 'result-banner good' : 'result-banner bad'} role="status">
+            <span className="result-mark" aria-hidden="true">{correct ? 'O' : 'X'}</span>
+            <span>
+              <b>{selected === null ? '답을 고르지 않았어요' : correct ? '정답이에요!' : '오답이에요'}</b>
+              {!correct && (
+                <span className="result-sub">
+                  정답은 {optionMark(q.answer)}번이에요.
+                  {selected !== null && ` 고른 ${optionMark(selected)}번은 '${MISTAKE_NAMES[q.options[selected].tag]}' 함정이었어요.`}
+                </span>
+              )}
+            </span>
           </div>
           <button onClick={() => setShowSol((s) => !s)}>{showSol ? '풀이 닫기' : '풀이 보기'}</button>
           {showSol && <SolutionView sol={q.solution} />}

@@ -36,6 +36,9 @@ export function SettingsPage() {
           <input type="checkbox" checked={s.allowRuleReviewInExam} onChange={(e) => s.set({ allowRuleReviewInExam: e.target.checked })} /> 실전에서 문제 푸는 중에 규칙을 몇 번이든 보기 (끄면 시험마다 한 번만)
         </label>
         <label className="check">
+          <input type="checkbox" checked={s.examInstant} onChange={(e) => s.set({ examInstant: e.target.checked })} /> 실전에서도 문제마다 바로 채점하고 풀이 보기 (끄면 시험처럼 마지막에 한 번에 채점)
+        </label>
+        <label className="check">
           <input type="checkbox" checked={s.allowMirrorRules} onChange={(e) => s.set({ allowMirrorRules: e.target.checked })} /> 입체 규칙에 거울 반전도 넣기
         </label>
         <label className="check">

@@ -25,6 +25,8 @@ export interface Settings {
   notifyOn: boolean;
   /** XP·레벨·콤보·배지 같은 게임 요소 보이기 */
   gameOn: boolean;
+  /** 실전모드에서 문제마다 바로 채점하고 풀이 보여 주기 (끄면 시험처럼 마지막에 한 번에) */
+  examInstant: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reminderTime: '20:00',
   notifyOn: false,
   gameOn: true,
+  examInstant: true,
 };
 
 interface SettingsState extends Settings {

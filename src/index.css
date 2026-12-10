@@ -448,3 +448,13 @@ input[type='time'] { border: 1px solid var(--line); border-radius: var(--r); pad
 .ta-card-icon { font-size: 2rem; }
 @media (prefers-reduced-motion: reduce) { .ta-time.urgent, .ta-q.flash-ng, .ta-confetti, .ta-newbest { animation: none; } }
 @media (max-width: 640px) { .ta-banner .small { display: none; } }
+
+/* 바로 채점 결과 배너 */
+.result-banner { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: var(--r); border: 1px solid; font-size: 1.02rem; animation: toast-in 0.2s ease; }
+.result-banner.good { background: var(--good-bg); border-color: #b7dcc2; color: var(--good); }
+.result-banner.bad { background: var(--bad-bg); border-color: #f1c0c0; color: var(--bad); }
+.result-banner b { font-size: 1.15rem; }
+.result-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 3px solid currentColor; font-size: 1.4rem; font-weight: 900; }
+.result-sub { display: block; margin-top: 2px; color: var(--ink, #333); font-size: 0.93rem; font-weight: 500; }
+.ta-result { margin-top: 12px; justify-content: center; }
+.ta-penalty-inline { margin-left: 6px; font-weight: 800; }
