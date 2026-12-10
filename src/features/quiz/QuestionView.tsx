@@ -3,6 +3,7 @@ import { BLOCK_TYPES, MISTAKE_NAMES, optionMark, type Question } from '../../eng
 import { FigureView } from '../../ui/FigureView';
 import { Parts, RuleBadge } from '../../ui/Parts';
 import { SolutionView } from '../../render/SolutionPlayer';
+import { KeyPoints } from './KeyPoints';
 import { VIEW_LABEL, type AxisMark } from '../../render/AxisMarks';
 import { VIEW_AXIS, type View } from '../../engine/rotation';
 import { SOLID_NAMES } from '../../engine/solids';
@@ -153,7 +154,8 @@ export function QuestionView({
               )}
             </span>
           </div>
-          <button onClick={() => setShowSol((s) => !s)}>{showSol ? '풀이 닫기' : '풀이 보기'}</button>
+          <KeyPoints q={q} selected={selected} />
+          <button onClick={() => setShowSol((s) => !s)}>{showSol ? '풀이 그림 닫기' : '풀이 그림 보기'}</button>
           {showSol && <SolutionView sol={q.solution} />}
         </div>
       )}
