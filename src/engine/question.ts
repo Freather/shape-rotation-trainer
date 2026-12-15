@@ -6,6 +6,7 @@ import { blockOpCandidates, blocksKey, describeBlockOp, gridKey, type BlockOp, t
 import { generateBlockQuestion } from './blockQuestions';
 import { generateOctaQuestion } from './octaQuestions';
 import { genConditional, genMissingRule } from './ruleApps';
+import { looksSame, turnIsClear } from './looks';
 import { OCTA_LEVELS, describeOctaOp, octaKey, octaOpCandidates, type OctaOp, type OctaState } from './octa';
 import { QUAT_IDENTITY, dot, quatMul, type Quat } from './math';
 import { defaultRoot, pickDistinctNets, pickNet } from './net';
@@ -196,7 +197,7 @@ export interface GenParams {
 const LETTER = ['①', '②', '③', '④', '⑤'];
 export const optionMark = (i: number) => LETTER[i] ?? `${i + 1}`;
 
-/** 후보 중 서로 다른 것만 골라 정답 + 오답 (count−1)개 → 섞어서 반환 */
+/** 후보 중 서로 다른 것만 (눈으로 봐도 달라 보이는 것만) 골라 정답 + 오답 (count−1)개 → 섞어서 반환 */
 export function assemble<T>(
   rng: Rng,
   correct: T,
@@ -209,10 +210,14 @@ export function assemble<T>(
 ): { options: Option[]; answer: number } {
   const chosen: { item: T; tag: MistakeTag }[] = [{ item: correct, tag: 'correct' }];
   const keys = new Set([key(correct)]);
+  const figs = [toFigure(correct)];
   const add = (c: { item: T; tag: MistakeTag }) => {
     const k = key(c.item);
     if (keys.has(k) || invalid(c.item)) return;
+    const fig = toFigure(c.item);
+    if (figs.some((f) => looksSame(f, fig))) return;
     keys.add(k);
+    figs.push(fig);
     chosen.push(c);
   };
   for (const c of candidates) {
@@ -226,18 +231,19 @@ export function assemble<T>(
   }
   const order = rng.shuffle(chosen.map((_, i) => i));
   return {
-    options: order.map((i) => ({ figure: toFigure(chosen[i].item), tag: chosen[i].tag })),
+    options: order.map((i) => ({ figure: figs[i], tag: chosen[i].tag })),
     answer: order.indexOf(0),
   };
 }
 
 const solidFig = (look: Look): Figure => ({ kind: 'solid', look });
 
-/** 보이는 면 하나의 기호 방향을 한 칸 틀리게 */
+/** 보이는 면 하나의 기호 방향을 한 칸 틀리게. 비스듬한 면이나 돌려도 비슷한 그림(별)은 차이가 안 보여서 피한다 */
 function perturbRot(look: Look, rng: Rng): Look {
   const solid = getSolid(look.solidId);
   const vis = visibleSlots(solid);
-  const s = rng.pick(vis);
+  const clear = vis.filter((v) => turnIsClear(look, v));
+  const s = rng.pick(clear.length ? clear : vis);
   const slotsCopy = look.slots.map((x) => ({ ...x }));
   slotsCopy[s].rot = (slotsCopy[s].rot + rng.pick([1, solid.sides - 1, ...(solid.sides >= 4 ? [2] : [])])) % solid.sides;
   return { ...look, slots: slotsCopy };
@@ -493,7 +499,7 @@ function genSameDiff(p: GenParams): Question {
         lookB = lookOf(sB, lab2);
         why = '노란 면들에 오는 그림이 전개도와 달라요. 이웃한 두 면의 그림이 서로 바뀌어 있어요.';
       }
-      if (!isViewOf(lookB, solidId, lab)) break;
+      if (!isViewOf(lookB, solidId, lab) && !looksSame(solidFig(truth), solidFig(lookB))) break;
     }
   }
   // 전개도를 접어 (나)와 같은 방향으로 돌린 모습과 다른 면을 노랗게
@@ -891,6 +897,9 @@ function genRadialFind(p: GenParams): Question {
     resultKey,
     () => null,
     (op) => ({ kind: 'text', parts: describeRadialOp(op) }),
+    5,
+    // 결과가 정답과 똑같아 보이는 규칙은 보기에서 뺀다
+    (op) => looksSame({ kind: 'radial', shape, cells: applyRadialOp(shape, cells, op) }, { kind: 'radial', shape, cells: applyRadialOp(shape, cells, correct) }),
   );
   return {
     scratch: { kind: 'radial', shape, cells },
@@ -918,8 +927,7 @@ function genBacktrack(p: GenParams): Question {
   const n = p.level >= 3 ? 3 : 2;
   const seq = explicitOps(solidId, Math.max(2, p.level), lab, rng, n);
   const final = lookOf(applyOps(initial, seq, lab), lab);
-  const finalSig = visibleSignature(final);
-  const resultOf = (ops: RotationOp[]) => visibleSignature(lookOf(applyOps(initial, ops, lab), lab));
+  const resultOf = (ops: RotationOp[]) => solidFig(lookOf(applyOps(initial, ops, lab), lab));
   const cands: { item: RotationOp[]; tag: MistakeTag }[] = [];
   cands.push({ item: [...seq].reverse(), tag: 'orderSwap' });
   for (let i = 0; i < n; i++) {
@@ -935,7 +943,7 @@ function genBacktrack(p: GenParams): Question {
     () => ({ item: explicitOps(solidId, Math.max(2, p.level), lab, rng, n), tag: 'random' }),
     (ops) => ({ kind: 'text', parts: ops.flatMap((o, i) => [...(i ? [' → '] : []), ...describeOp(o)]) }),
     5,
-    (ops) => resultOf(ops) === finalSig && JSON.stringify(ops) !== JSON.stringify(seq),
+    (ops) => looksSame(resultOf(ops), solidFig(final)) && JSON.stringify(ops) !== JSON.stringify(seq),
   );
   return {
     scratch: { kind: 'solid', solidId, labeling: lab, initial },

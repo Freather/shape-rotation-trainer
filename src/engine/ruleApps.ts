@@ -9,6 +9,7 @@ import { RADIAL_LEVELS, randomCells } from './radial/generate';
 import { RING_NAMES, radialSignature, type Cells } from './radial/model';
 import { applyRadialOp, describeRadialOp, type RadialOp } from './radial/ops';
 import { allVisible, applyBlockOp, blocksKey, describeBlockOp, validBlocks, type BlockOp, type Blocks } from './blocks';
+import { looksSame, octaReadable } from './looks';
 import { makeRng, type Rng } from './rng';
 import type { TextPart } from './rotation';
 
@@ -41,7 +42,7 @@ function octaFamily(set: Extract<RuleSet, { kind: 'octa' }>): Family<OctaState, 
     apply: applyOctaOp,
     key: octaKey,
     fig: (state, caption) => ({ kind: 'octa', state, caption }),
-    ok: () => true,
+    ok: octaReadable,
     solution: (initial, steps) => ({ kind: 'octa', initial, steps }),
     describe: describeOctaOp,
     conds: (s, rng) => {
@@ -132,13 +133,13 @@ export function genMissingRule(p: GenParams): Question {
       seq.push(id);
     }
     const final = run(initial, seq);
-    if (!fam.ok(final) || fam.key(final) === fam.key(initial)) continue;
+    if (!fam.ok(final) || fam.key(final) === fam.key(initial) || looksSame(fam.fig(final), fam.fig(initial))) continue;
     const m = rng.int(nSteps);
     const tryId = (id: number) => {
       const s2 = [...seq];
       s2[m] = id;
       const r = run(initial, s2);
-      return fam.key(r) === fam.key(final);
+      return fam.key(r) === fam.key(final) || looksSame(fam.fig(r), fam.fig(final));
     };
     // 다른 규칙을 넣어도 같은 결과가 나오면 그 규칙은 보기에서 뺀다. 보기가 셋은 되어야 문제로 쓴다.
     const wrong = fam.rules.map((r) => r.id).filter((id) => id !== seq[m] && !tryId(id));
@@ -193,7 +194,7 @@ export function genConditional(p: GenParams): Question {
     const finish = (s: unknown) => (withPost ? fam.apply(s, opOf(post)) : s);
     const ans = finish(fam.apply(mid, opOf(branch)));
     const wrongBranch = finish(fam.apply(mid, opOf(other)));
-    if (fam.key(ans) === fam.key(wrongBranch)) continue;
+    if (!fam.ok(ans) || fam.key(ans) === fam.key(wrongBranch) || looksSame(fam.fig(ans), fam.fig(wrongBranch))) continue;
     const cands: { item: unknown; tag: MistakeTag }[] = [{ item: wrongBranch, tag: 'wrongBranch' }];
     cands.push({ item: finish(mid), tag: 'skipLast' });
     if (withPost) cands.push({ item: fam.apply(mid, opOf(branch)), tag: 'skipLast' });
