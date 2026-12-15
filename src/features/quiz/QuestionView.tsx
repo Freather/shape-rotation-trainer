@@ -78,6 +78,10 @@ export function QuestionView({
   }, [revealed]); // eslint-disable-line react-hooks/exhaustive-deps
   const textOptions = q.options.some((o) => o.figure.kind === 'text' || o.figure.kind === 'ox');
   const correct = selected === q.answer;
+  // 오른쪽 클릭으로 제외한 보기. 실수로 고르지 않게, 제외한 보기를 왼쪽 클릭하면 답이 되지 않고 제외만 풀린다
+  const [excluded, setExcluded] = useState<number[]>([]);
+  const canAnswer = !!onSelect && !revealed;
+  const toggleExclude = (i: number) => setExcluded((ex) => (ex.includes(i) ? ex.filter((x) => x !== i) : [...ex, i]));
   const marks = viewMarks(q);
   return (
     <div className="question paper">
@@ -119,20 +123,38 @@ export function QuestionView({
           ))}
         </ol>
       )}
+      {canAnswer && <p className="exclude-hint muted small">아닌 것 같은 보기는 마우스 오른쪽 버튼으로 제외할 수 있어요. 다시 누르면 돌아와요.</p>}
       <div className={q.type === 21 ? 'options options-rules' : textOptions ? 'options options-text' : 'options'}>
         {q.options.map((o, i) => {
           const cls = ['option'];
+          const out = excluded.includes(i);
+          if (out && !revealed) cls.push('excluded');
           if (!revealed && selected === i) cls.push('selected');
           if (revealed && i === q.answer) cls.push('correct');
           if (revealed && selected === i && i !== q.answer) cls.push('wrong');
           return (
-            <button key={i} className={cls.join(' ')} onClick={onSelect ? () => onSelect(i) : undefined} disabled={!onSelect}>
+            <button
+              key={i}
+              className={cls.join(' ')}
+              onClick={onSelect ? () => (out && !revealed ? toggleExclude(i) : onSelect(i)) : undefined}
+              onContextMenu={
+                canAnswer
+                  ? (e) => {
+                      e.preventDefault();
+                      if (selected !== i) toggleExclude(i);
+                    }
+                  : undefined
+              }
+              title={out && !revealed ? '제외한 보기예요. 누르면 다시 고를 수 있어요' : undefined}
+              disabled={!onSelect}
+            >
               <span className="opt-mark">{optionMark(i)}</span>
               <FigureView fig={o.figure} size={o.figure.kind === 'solid' || o.figure.kind === 'octa' ? 150 : q.options.length > 2 ? 120 : 100} seeThrough={o.figure.kind === 'solid'} />
               {revealed && (
                 <span className="opt-labels">
                   {selected === i && <span className="label mine">내 답</span>}
                   {i === q.answer && <span className="label answer">정답</span>}
+                  {out && <span className="label tag">제외함</span>}
                   {i !== q.answer && selected === i && <span className="label tag">{MISTAKE_NAMES[o.tag]}</span>}
                 </span>
               )}
