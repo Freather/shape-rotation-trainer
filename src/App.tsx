@@ -9,16 +9,16 @@ import { Daily, useToday } from './features/daily/Daily';
 import { dayKey } from './engine/daily';
 import { useRecords, useSettings } from './store';
 import { Growth } from './features/game/Growth';
-import { TimeAttack } from './features/game/TimeAttack';
+import { Mix } from './features/quiz/Mix';
 import { GameToasts, LevelChip } from './features/game/GameUi';
 import { useGame } from './features/game/useGame';
 
 const TABS = [
   ['sandbox', '샌드박스'],
   ['practice', '문제풀이'],
+  ['mix', '종합'],
   ['exam', '실전모드'],
   ['review', '오답노트'],
-  ['timeattack', '타임어택'],
   ['growth', '성장'],
   ['daily', '매일 기록'],
   ['stats', '통계'],
@@ -26,7 +26,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number][0];
 /** 설정에서 게임 요소를 끄면 숨기는 탭 */
-const GAME_TABS: Tab[] = ['timeattack', 'growth'];
+const GAME_TABS: Tab[] = ['growth'];
 
 const initialTab = (): Tab => {
   const h = location.hash.slice(1);
@@ -102,16 +102,16 @@ export default function App() {
       <main>
         {tab === 'sandbox' && <Sandbox />}
         {tab === 'practice' && <Practice />}
+        {tab === 'mix' && <Mix />}
         {tab === 'exam' && <Exam />}
         {tab === 'review' && <Review />}
         {GAME_TABS.includes(tab) && !gameOn && <div className="panel muted">설정에서 게임 요소를 켜면 볼 수 있어요.</div>}
-        {tab === 'timeattack' && gameOn && <TimeAttack />}
-        {tab === 'growth' && gameOn && <Growth onPractice={() => go('practice')} onTimeAttack={() => go('timeattack')} />}
+        {tab === 'growth' && gameOn && <Growth onPractice={() => go('practice')} />}
         {tab === 'daily' && <Daily />}
         {tab === 'stats' && <Stats />}
         {tab === 'settings' && <SettingsPage />}
       </main>
-      {gameOn && <GameToasts g={game} quiet={tab === 'timeattack'} />}
+      {gameOn && <GameToasts g={game} />}
     </div>
   );
 }

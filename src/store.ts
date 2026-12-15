@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 import type { MistakeTag, QType } from './engine/question';
 import type { SolidId } from './engine/solids';
 import type { Family } from './engine/radial/model';
-import type { TaRun } from './engine/timeAttack';
+import { ALL_MIX_GROUPS, type AutoLevel, type MixGroupId } from './engine/mix';
 import { generateBlockRuleSet, generateOctaRuleSet, generateRadialRuleSet, generateSolidRuleSet, type RuleSet } from './engine/rules';
 
 export interface Settings {
@@ -61,19 +61,23 @@ export const useSettings = create<SettingsState>()(
   ),
 );
 
-/** 60초 타임어택 기록 (최근 30회) */
-interface TimeAttackState {
-  runs: TaRun[];
-  addRun: (r: TaRun) => void;
+/** 종합 풀기에서 고른 것: 분야, 난이도(0 = 자동), 자동 난이도의 지금 위치 */
+interface MixState {
+  groups: MixGroupId[];
+  level: number;
+  auto: AutoLevel;
+  set: (p: Partial<Pick<MixState, 'groups' | 'level' | 'auto'>>) => void;
 }
 
-export const useTimeAttack = create<TimeAttackState>()(
+export const useMix = create<MixState>()(
   persist(
     (set) => ({
-      runs: [],
-      addRun: (r) => set((s) => ({ runs: [...s.runs, r].slice(-30) })),
+      groups: ALL_MIX_GROUPS,
+      level: 0,
+      auto: { level: 1, run: 0 },
+      set: (p) => set(p),
     }),
-    { name: 'srt-timeattack' },
+    { name: 'srt-mix' },
   ),
 );
 
