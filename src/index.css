@@ -186,8 +186,22 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; col
 /* 문제 옆 직접 돌려보기 */
 .practice-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .practice-grid .question, .practice-grid .next-row { max-width: none; }
-.scratch-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; position: sticky; top: 66px; }
-.scratch-panel h3 { margin: 0 0 8px; }
+.side-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); position: sticky; top: 66px; min-width: 0; }
+.side-title { margin: 0; padding: 12px 14px 0; }
+.scratch-panel { padding: 14px; }
+.chat { padding: 14px; display: grid; gap: 10px; }
+.chat p { margin: 0; }
+.chat-list { max-height: min(46vh, 420px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.chat-line { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 0.92rem; }
+.chat-line.me { align-self: flex-end; max-width: 88%; background: var(--select); border-radius: var(--r); padding: 6px 10px; }
+.chat-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-quick button { padding: 4px 9px; font-size: 0.84rem; }
+.chat-form { display: flex; gap: 6px; align-items: stretch; }
+.chat-form textarea { flex: 1; min-width: 0; resize: vertical; font: inherit; border: 1px solid var(--line); border-radius: var(--r); padding: 7px 9px; }
+.chat-form button { flex: none; }
+.chat-tools { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.chat-key { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 8px; justify-items: start; }
+.chat-key input[type='password'] { width: 100%; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: var(--r); padding: 7px 9px; }
 .scratch-canvas { touch-action: none; -webkit-user-select: none; user-select: none; height: 280px; border: 1px solid var(--line); border-radius: var(--r); background: #fcfcfb; overflow: hidden; }
 .scratch-ops { max-height: 220px; overflow: auto; }
 .scratch .btn-row button { padding: 5px 9px; }
@@ -210,6 +224,8 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; col
 .options { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
 .options-text { grid-template-columns: 1fr; gap: 6px; }
 .option { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 6px 10px; min-height: 64px; }
+/* 채점한 뒤에도 보기를 또렷하게 (풀이와 비교해야 해서) */
+.option:disabled { opacity: 1; }
 .options-text .option { flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; padding: 11px 14px; }
 .option svg { max-width: 100%; height: auto; }
 .option.selected { border-color: var(--select-line); background: var(--select); box-shadow: inset 0 0 0 1px var(--select-line); }
@@ -259,7 +275,7 @@ label.check { flex-direction: row !important; align-items: center; gap: 8px; col
 
 @media (max-width: 860px) {
   .sandbox, .practice-grid { grid-template-columns: minmax(0, 1fr); }
-  .scratch-panel { position: static; }
+  .side-panel { position: static; }
   .seg button { padding: 7px 10px; }
   .stage { position: static; }
   .canvas-wrap { height: 46vh; min-height: 300px; }

@@ -10,7 +10,7 @@ import { useGame } from '../game/useGame';
 import { LevelCards, SamplePreview, SolidChoices, familyOf } from './PracticePicker';
 import { QuestionView } from './QuestionView';
 import { RulePages, RuleSummary } from './RulePages';
-import { Scratchpad } from './Scratchpad';
+import { SidePanel, type SideTab } from './SidePanel';
 
 const TYPE_GROUPS: { title: string; items: [QType, string][] }[] = [
   {
@@ -84,7 +84,8 @@ export function Practice() {
   const [selected, setSelected] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [showRules, setShowRules] = useState(false);
-  const [showScratch, setShowScratch] = useState(true);
+  const [showSide, setShowSide] = useState(true);
+  const [tab, setTab] = useState<SideTab>('scratch');
   const [score, setScore] = useState({ ok: 0, total: 0 });
   const t0 = useRef(0);
   const sideRef = useRef<HTMLDivElement>(null);
@@ -271,11 +272,10 @@ export function Practice() {
         {ruleSet && (
           <button onClick={() => setShowRules((s) => !s)}>{showRules ? '규칙 닫기' : '규칙 보기'}</button>
         )}
-        {q.scratch && <button onClick={() => setShowScratch((s) => !s)}>{showScratch ? '돌려보기 닫기' : '직접 돌려보기'}</button>}
-        
+        <button onClick={() => setShowSide((s) => !s)}>{showSide ? '옆 창 닫기' : '돌려보기·대화 열기'}</button>
       </div>
       {showRules && ruleSet && <RuleSummary set={ruleSet} />}
-      <div className={showScratch && q.scratch ? 'practice-grid' : ''}>
+      <div className={showSide ? 'practice-grid' : ''}>
         <div style={{ minWidth: 0 }}>
           <QuestionView key={`${q.seed}-${count}`} q={q} number={count} selected={selected} onSelect={answer} revealed={revealed} />
           {revealed && (
@@ -296,7 +296,7 @@ export function Practice() {
           )}
 
         </div>
-        {showScratch && q.scratch && <Scratchpad q={q} ruleSet={ruleSet} revealed={revealed} />}
+        {showSide && <SidePanel key={`${q.seed}-${count}`} q={q} ruleSet={ruleSet} selected={selected} revealed={revealed} tab={tab} onTab={setTab} />}
       </div>
     </div>
   );

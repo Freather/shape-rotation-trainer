@@ -105,18 +105,16 @@ export function Scratchpad({ q, ruleSet, revealed = true }: { q: Question; ruleS
   // 붙인 모양 자체가 문제의 절반이라 답을 고르기 전에는 보여주지 않음
   if ((q.type === 9 || q.type === 10 || q.type === 17 || q.type === 19 || q.type === 21) && !revealed)
     return (
-      <aside className="scratch-panel">
-        <h3>직접 돌려보기</h3>
+      <div className="scratch-panel">
         <p className="muted small">
           {q.type === 17
             ? '이 유형은 두 조각을 붙이는 것까지가 문제라서, 답을 고른 뒤에 붙인 모양을 돌려볼 수 있어요.'
             : '보기를 하나씩 직접 해 보면 답이 나와 버려서, 답을 고른 뒤에 돌려볼 수 있어요.'}
         </p>
-      </aside>
+      </div>
     );
   return (
-    <aside className="scratch-panel">
-      <h3>직접 돌려보기</h3>
+    <div className="scratch-panel">
       {sc.kind === 'solid' ? (
         <Suspense fallback={<p className="muted small">3D 화면을 불러오는 중이에요.</p>}>
           <SolidScratch scratch={sc} rules={ruleSet?.kind === 'solid' && q.type === 1 ? (ruleSet.rules as Rule<RotationOp>[]) : undefined} />
@@ -128,6 +126,6 @@ export function Scratchpad({ q, ruleSet, revealed = true }: { q: Question; ruleS
       ) : (
         <RadialScratch scratch={sc} rules={ruleSet?.kind === 'radial' && (q.type === 8 || q.type === 22) ? (ruleSet.rules as Rule<RadialOp>[]) : undefined} />
       )}
-    </aside>
+    </div>
   );
 }

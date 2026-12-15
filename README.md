@@ -22,6 +22,7 @@ npm run build   # 정적 사이트 빌드 (dist/)
 | 3D | three.js + React Three Fiber + drei | 샌드박스의 입체 돌리기·펼치기, 직접 돌려보기 판 |
 | 2D 그림 | SVG (직접 그림) | 문제·보기 썸네일, 전개도, 다트판, 쌓기나무, 고르기 화면 아이콘 |
 | 상태 관리 | zustand (`persist`) | 설정·풀이 기록·오답노트를 브라우저 localStorage에 저장 |
+| AI 대화 | Claude API (`@anthropic-ai/sdk`) | 문제 옆에서 질문하기. 서버 없이 브라우저에서 바로 호출하고, 키는 사용자가 넣은 것만 그 브라우저에 보관 |
 | 테스트 | Vitest | 회전 엔진·문제 생성·게임 점수 계산 단위 테스트 |
 | 코드 검사 | oxlint | 린트 |
 | 배포 | GitHub Actions → GitHub Pages | `main`에 push하면 테스트·빌드 후 자동 배포 (`.github/workflows/deploy.yml`) |
@@ -40,7 +41,9 @@ npm run build   # 정적 사이트 빌드 (dist/)
   - `daily.ts` 날짜별 기록·연속 일수·캘린더 알림
   - `game.ts` 게임 요소: XP·레벨·칭호·콤보·오늘의 퀘스트·배지 (풀이 기록에서 계산, 따로 저장하지 않음)
   - `mix.ts` 종합 풀기: 여러 유형을 섞는 순서와 자동 난이도 (3연속 정답이면 올리고, 2번 연속 막히면 내림)
+  - `looks.ts` 두 그림이 눈으로 같아 보이는지 (똑같아 보이는 보기가 나오지 않게)
 - `src/render/` SVG 썸네일·애니메이션, three.js(R3F) 3D
 - `src/features/` 샌드박스 / 문제풀이 / 종합 / 실전모드 / 오답노트 / 성장 / 매일 기록 / 통계 / 설정
+  - `chat/` Claude에게 묻기: 문제를 글과 그림으로 정리해 보냄. 키가 없으면 복사해서 claude.ai에서 질문
   - `quiz/PickerIcons.tsx`·`quiz/PracticePicker.tsx` 문제풀이 고르기 화면 (유형 그림, 레벨 카드, 예시 문제 미리보기)
   - `game/` 상단 레벨 칩, XP·레벨업·배지 알림, 콤보 표시, 성장 탭

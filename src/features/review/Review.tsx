@@ -4,6 +4,7 @@ import { MISTAKE_NAMES, QTYPE_NAMES, generateQuestion } from '../../engine/quest
 import { buildRuleSet, useRecords, type WrongNote } from '../../store';
 import { QuestionView } from '../quiz/QuestionView';
 import { RulePages, RuleSummary } from '../quiz/RulePages';
+import { SidePanel } from '../quiz/SidePanel';
 
 function Retry({ note, onClose }: { note: WrongNote; onClose: () => void }) {
   const markRetry = useRecords((s) => s.markRetry);
@@ -19,17 +20,20 @@ function Retry({ note, onClose }: { note: WrongNote; onClose: () => void }) {
         <span>지난번에는 '{MISTAKE_NAMES[note.tag]}' 함정에 걸렸어요</span>
       </div>
       {ruleSet && <RuleSummary set={ruleSet} />}
-      <QuestionView
-        q={q}
-        number={1}
-        selected={sel}
-        revealed={sel !== null}
-        onSelect={(i) => {
-          if (sel !== null) return;
-          setSel(i);
-          markRetry(note.id, i === q.answer);
-        }}
-      />
+      <div className="practice-grid">
+        <QuestionView
+          q={q}
+          number={1}
+          selected={sel}
+          revealed={sel !== null}
+          onSelect={(i) => {
+            if (sel !== null) return;
+            setSel(i);
+            markRetry(note.id, i === q.answer);
+          }}
+        />
+        <SidePanel q={q} ruleSet={ruleSet} selected={sel} revealed={sel !== null} scratch={false} />
+      </div>
     </div>
   );
 }

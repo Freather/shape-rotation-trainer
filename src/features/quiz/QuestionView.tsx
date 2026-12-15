@@ -82,6 +82,18 @@ export function QuestionView({
   const [excluded, setExcluded] = useState<number[]>([]);
   const canAnswer = !!onSelect && !revealed;
   const toggleExclude = (i: number) => setExcluded((ex) => (ex.includes(i) ? ex.filter((x) => x !== i) : [...ex, i]));
+  // 숫자 키 1~5로도 제외한다 (대화 창 같은 입력 칸에 쓰는 중이면 무시)
+  useEffect(() => {
+    if (!canAnswer) return;
+    const onKey = (e: KeyboardEvent) => {
+      const i = Number(e.key) - 1;
+      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat || !(i >= 0 && i < q.options.length) || i === selected) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
+      toggleExclude(i);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canAnswer, selected, q]);
   const marks = viewMarks(q);
   return (
     <div className="question paper">
@@ -123,8 +135,12 @@ export function QuestionView({
           ))}
         </ol>
       )}
-      {canAnswer && <p className="exclude-hint muted small">아닌 것 같은 보기는 마우스 오른쪽 버튼으로 제외할 수 있어요. 다시 누르면 돌아와요.</p>}
-      <div className={q.type === 21 ? 'options options-rules' : textOptions ? 'options options-text' : 'options'}>
+      {canAnswer && <p className="exclude-hint muted small">아닌 것 같은 보기는 마우스 오른쪽 버튼이나 숫자 키 1~{q.options.length}로 제외할 수 있어요. 다시 누르면 돌아와요.</p>}
+      <div
+        className={q.type === 21 ? 'options options-rules' : textOptions ? 'options options-text' : 'options'}
+        // 보기 사이 빈틈을 눌러도 브라우저 메뉴가 뜨지 않게
+        onContextMenu={canAnswer ? (e) => e.preventDefault() : undefined}
+      >
         {q.options.map((o, i) => {
           const cls = ['option'];
           const out = excluded.includes(i);
@@ -139,8 +155,7 @@ export function QuestionView({
               onClick={onSelect ? () => (out && !revealed ? toggleExclude(i) : onSelect(i)) : undefined}
               onContextMenu={
                 canAnswer
-                  ? (e) => {
-                      e.preventDefault();
+                  ? () => {
                       if (selected !== i) toggleExclude(i);
                     }
                   : undefined

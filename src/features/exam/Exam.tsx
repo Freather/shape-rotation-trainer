@@ -8,6 +8,7 @@ import { SOLID_LEVELS } from '../../engine/rules';
 import { buildRuleSet, useRecords, useSettings, type SetParams } from '../../store';
 import { QuestionView } from '../quiz/QuestionView';
 import { RuleCard, RulePages, RuleSummary } from '../quiz/RulePages';
+import { SidePanel } from '../quiz/SidePanel';
 import { RuleBadge } from '../../ui/Parts';
 import { LevelGuide } from '../quiz/Practice';
 
@@ -249,6 +250,8 @@ export function Exam() {
           )}
         </div>
         {showRules && ruleSet && <RuleSummary set={ruleSet} />}
+        {/* 시험 중에는 대화를 막고, 채점한 뒤에만 옆에 연다 */}
+        <div className={instant && shown[idx] ? 'practice-grid' : ''}>
         <QuestionView
           key={idx}
           q={q}
@@ -257,6 +260,8 @@ export function Exam() {
           onSelect={instant ? (shown[idx] ? undefined : reveal) : (i) => setAnswers((a) => a.map((x, j) => (j === idx ? i : x)))}
           revealed={instant && !!shown[idx]}
         />
+        {instant && shown[idx] && <SidePanel key={`s${idx}`} q={q} ruleSet={ruleSet} selected={answers[idx]} revealed scratch={false} />}
+        </div>
         <div className="next-row">
           <button className={instant && !shown[idx] ? 'big' : 'primary big'} onClick={goNext}>
             {idx + 1 >= sheet.questions.length ? (instant ? '결과 보기' : '제출하기') : instant && !shown[idx] ? '답 없이 넘기기' : '다음 문제'}
@@ -347,7 +352,10 @@ export function Exam() {
       {reviewQ && review !== null && (
         <div className="exam-review">
           {ruleSet && <RuleSummary set={ruleSet} />}
-          <QuestionView key={`r${review}`} q={reviewQ} number={review + 1} selected={answers[review]} revealed />
+          <div className="practice-grid">
+            <QuestionView key={`r${review}`} q={reviewQ} number={review + 1} selected={answers[review]} revealed />
+            <SidePanel key={`s${review}`} q={reviewQ} ruleSet={ruleSet} selected={answers[review]} revealed scratch={false} />
+          </div>
         </div>
       )}
       {ruleSet && (
